@@ -1,0 +1,4 @@
+[2026-11-13 18:38:35.376] info: [transfer] Diagnostic log file: /home/shahid/Projects/freelance/dlc/apps/strapi/transfer_1794577115375.log (info-level messages are written here even without --verbose)
+[2026-11-13 18:38:35.377] info: [remote-destination-provider] establishing websocket connection
+
+[2026-11-13 18:38:36.929] error: [FATAL] Failed to initialize the connection: Authentication Error

@@ -1,5 +1,5 @@
 {
-  "name": "dll-backend",
+  "name": "dlc-backend",
   "version": "0.1.0",
   "private": true,
   "description": "A Strapi application",
@@ -10,12 +10,15 @@
     "deploy": "strapi deploy",
     "dev": "strapi develop",
     "develop": "strapi develop",
+    "reminders:claims": "node scripts/meeting-reminder-claims.mjs",
     "start": "strapi start",
+    "test": "node --import tsx --test \"src/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
     "strapi": "strapi",
     "upgrade": "npx @strapi/upgrade latest",
     "upgrade:dry": "npx @strapi/upgrade latest --dry"
   },
   "dependencies": {
+    "@dlc/domain": "workspace:*",
     "@strapi/plugin-users-permissions": "5.44.0",
     "@strapi/provider-email-nodemailer": "^5.54.0",
     "@strapi/strapi": "5.44.0",
@@ -29,11 +32,11 @@
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "tsx": "4.22.4",
     "typescript": "^5"
   },
   "engines": {
-    "node": ">=20.0.0 <=24.x.x",
-    "npm": ">=6.0.0"
+    "node": ">=20.0.0 <=24.x.x"
   },
   "strapi": {
     "uuid": "5ba889c5-8d98-4d27-a02e-97e701d4c954",

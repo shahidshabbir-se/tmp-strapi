@@ -52,6 +52,8 @@ describe('Strapi bootstrap', () => {
       },
     );
 
+    const permissionDeleteManyMock = mock.fn(async () => ({ count: 0 }));
+
     let registeredSubscriber: Record<string, unknown> | null = null;
     const subscribeMock = mock.fn((subscriber: Record<string, unknown>) => {
       registeredSubscriber = subscriber;
@@ -70,6 +72,7 @@ describe('Strapi bootstrap', () => {
             return {
               findOne: permissionFindOneMock,
               create: permissionCreateMock,
+              deleteMany: permissionDeleteManyMock,
             };
           }
           throw new Error(`Unexpected entity: ${entity}`);
@@ -98,7 +101,11 @@ describe('Strapi bootstrap', () => {
     assert.strictEqual(typeof registeredSubscriber?.afterCreate, 'function');
 
     // Calculate total expected permissions:
-    // member: 8, board_member: 8, editor: 17, admin: 17
+    // member: 11, board_member: 11, editor: 22, admin: 22
+    // Members deliberately have no direct read on the private-resource
+    // collection: the website reads documents with its own server token and
+    // applies the Content audience rule, so a member JWT cannot pull restricted
+    // records or their media URLs straight from the CMS.
     const totalExpectedPerms = Object.values(CORE_MEMBER_PERMISSIONS).reduce(
       (sum, perms) => sum + perms.length,
       0,
@@ -117,9 +124,14 @@ describe('Strapi bootstrap', () => {
       .map((p) => p.action);
     assert.deepStrictEqual(memberPerms, [
       'plugin::users-permissions.user.me',
+      'api::portal-account.portal-account.updateProfile',
+      'api::portal-account.portal-account.changePassword',
       'plugin::users-permissions.role.find',
-      'api::private-resource.private-resource.find',
-      'api::private-resource.private-resource.findOne',
+      'api::meeting.meeting.find',
+      'api::meeting.meeting.findOne',
+      'api::meeting.meeting.roster',
+      'api::meeting.meeting.recordAttendance',
+      'api::meeting-rsvp.meeting-rsvp.respond',
       'api::committee.committee.find',
       'api::committee.committee.findOne',
       'api::officer.officer.find',
@@ -134,7 +146,14 @@ describe('Strapi bootstrap', () => {
       .map((p) => p.action);
     assert.deepStrictEqual(adminPerms, [
       'plugin::users-permissions.user.me',
+      'api::portal-account.portal-account.updateProfile',
+      'api::portal-account.portal-account.changePassword',
       'plugin::users-permissions.role.find',
+      'api::meeting.meeting.find',
+      'api::meeting.meeting.findOne',
+      'api::meeting.meeting.roster',
+      'api::meeting.meeting.recordAttendance',
+      'api::meeting-rsvp.meeting-rsvp.respond',
       'api::private-resource.private-resource.find',
       'api::private-resource.private-resource.findOne',
       'api::private-resource.private-resource.create',
@@ -173,6 +192,213 @@ describe('Strapi bootstrap', () => {
     );
     assert.strictEqual(permissionCreateMock.mock.callCount(), 0);
     assert.strictEqual(permissionsInDb.length, totalExpectedPerms);
+  });
+
+  it('revokes stale member and board read grants on the private-resource collection', async () => {
+    const rolesInDb = [
+      { id: 1, name: 'Member', type: 'member' },
+      { id: 2, name: 'Board Member', type: 'board_member' },
+      { id: 3, name: 'Editor', type: 'editor' },
+      { id: 4, name: 'Admin', type: 'admin' },
+      { id: 5, name: 'Public', type: 'public' },
+    ];
+    const permissionsInDb: Array<{ id: number; action: string; role: number }> =
+      [
+        {
+          id: 1,
+          action: 'api::private-resource.private-resource.find',
+          role: 1,
+        },
+        {
+          id: 2,
+          action: 'api::private-resource.private-resource.findOne',
+          role: 1,
+        },
+        {
+          id: 3,
+          action: 'api::private-resource.private-resource.find',
+          role: 2,
+        },
+        {
+          id: 4,
+          action: 'api::private-resource.private-resource.findOne',
+          role: 2,
+        },
+        {
+          id: 5,
+          action: 'api::private-resource.private-resource.find',
+          role: 3,
+        },
+        {
+          id: 6,
+          action: 'api::private-resource.private-resource.find',
+          role: 4,
+        },
+        {
+          id: 7,
+          action: 'api::private-resource.private-resource.findOne',
+          role: 4,
+        },
+        {
+          id: 8,
+          action: 'plugin::users-permissions.user.update',
+          role: 1,
+        },
+        {
+          id: 9,
+          action: 'plugin::users-permissions.user.find',
+          role: 2,
+        },
+        {
+          id: 10,
+          action: 'api::discussion-thread.discussion-thread.find',
+          role: 1,
+        },
+        {
+          id: 11,
+          action: 'api::discussion-space.discussion-space.find',
+          role: 5,
+        },
+      ];
+    let nextPermId = 12;
+
+    const roleFindOneMock = mock.fn(
+      async ({ where }: { where: { type: string } }) =>
+        rolesInDb.find((role) => role.type === where.type) ?? null,
+    );
+    const permissionFindOneMock = mock.fn(
+      async ({ where }: { where: { action: string; role: number } }) =>
+        permissionsInDb.find(
+          (permission) =>
+            permission.action === where.action &&
+            permission.role === where.role,
+        ) ?? null,
+    );
+    const permissionCreateMock = mock.fn(
+      async ({ data }: { data: { action: string; role: number } }) => {
+        const permission = { id: nextPermId++, ...data };
+        permissionsInDb.push(permission);
+        return permission;
+      },
+    );
+    const deletedCounts: number[] = [];
+    const permissionDeleteManyMock = mock.fn(
+      async ({
+        where,
+      }: {
+        where: { role: number; action: { $in: string[] } };
+      }) => {
+        const before = permissionsInDb.length;
+        for (let index = permissionsInDb.length - 1; index >= 0; index--) {
+          const permission = permissionsInDb[index];
+          if (
+            permission &&
+            permission.role === where.role &&
+            where.action.$in.includes(permission.action)
+          ) {
+            permissionsInDb.splice(index, 1);
+          }
+        }
+        const count = before - permissionsInDb.length;
+        deletedCounts.push(count);
+        return { count };
+      },
+    );
+
+    const fakeStrapi = {
+      db: {
+        query: mock.fn((entity: string) => {
+          if (entity === 'plugin::users-permissions.role') {
+            return {
+              findOne: roleFindOneMock,
+              create: mock.fn(async () => ({ id: 99 })),
+            };
+          }
+          if (entity === 'plugin::users-permissions.permission') {
+            return {
+              findOne: permissionFindOneMock,
+              create: permissionCreateMock,
+              deleteMany: permissionDeleteManyMock,
+            };
+          }
+          throw new Error(`Unexpected entity: ${entity}`);
+        }),
+        lifecycles: {
+          subscribe: mock.fn(() => {}),
+        },
+      },
+    };
+
+    await strapiConfig.bootstrap({
+      strapi: fakeStrapi as unknown as BootstrapStrapi,
+    });
+
+    const privateResourceReads = [
+      'api::private-resource.private-resource.find',
+      'api::private-resource.private-resource.findOne',
+    ];
+    const grantsFor = (roleId: number) =>
+      permissionsInDb
+        .filter((permission) => permission.role === roleId)
+        .map((permission) => permission.action)
+        .filter((action) => privateResourceReads.includes(action));
+
+    assert.deepStrictEqual(grantsFor(1), [], 'Member read grants are revoked');
+    assert.deepStrictEqual(
+      grantsFor(2),
+      [],
+      'Board Member read grants are revoked',
+    );
+    assert.deepStrictEqual(grantsFor(3), privateResourceReads);
+    assert.deepStrictEqual(grantsFor(4), privateResourceReads);
+    assert.strictEqual(permissionDeleteManyMock.mock.callCount(), 7);
+    assert.deepStrictEqual(deletedCounts, [2, 1, 1, 2, 1, 0, 1]);
+
+    assert.ok(
+      permissionsInDb.every(
+        (permission) => !permission.action.includes('discussion'),
+      ),
+      'stale discussion grants are removed from member and public roles',
+    );
+
+    // The broad account grants are gone; the self-scoped account actions are
+    // what a member actually keeps.
+    const accountActionsFor = (roleId: number) =>
+      permissionsInDb
+        .filter((permission) => permission.role === roleId)
+        .map((permission) => permission.action)
+        .filter((action) =>
+          action.startsWith('plugin::users-permissions.user.'),
+        )
+        .sort();
+    assert.deepStrictEqual(accountActionsFor(1), [
+      'plugin::users-permissions.user.me',
+    ]);
+    assert.deepStrictEqual(accountActionsFor(2), [
+      'plugin::users-permissions.user.me',
+    ]);
+    assert.ok(
+      permissionsInDb.some(
+        (permission) =>
+          permission.role === 1 &&
+          permission.action ===
+            'api::portal-account.portal-account.updateProfile',
+      ),
+      'Member keeps the self-scoped profile action',
+    );
+
+    // Re-running bootstrap is idempotent and does not report new deletions.
+    await strapiConfig.bootstrap({
+      strapi: fakeStrapi as unknown as BootstrapStrapi,
+    });
+
+    assert.strictEqual(permissionDeleteManyMock.mock.callCount(), 14);
+    assert.deepStrictEqual(
+      deletedCounts,
+      [2, 1, 1, 2, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+    );
+    assert.deepStrictEqual(grantsFor(1), []);
+    assert.deepStrictEqual(grantsFor(2), []);
   });
 });
 
@@ -356,6 +582,105 @@ describe('User Welcome & Password Activation Email Hook', () => {
   });
 });
 
+describe('Member Account Schema & Seed Data', () => {
+  it('assigns predefined membership categories through a repeatable component', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const userSchema = require('./extensions/users-permissions/content-types/user/schema.json');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const categoryComponent = require('./components/membership/category.json');
+
+    assert.strictEqual(
+      categoryComponent.attributes.category.type,
+      'enumeration',
+    );
+    assert.deepStrictEqual(categoryComponent.attributes.category.enum, [
+      'Board of Trustees',
+      'Advisory Board',
+      'Board of Directors',
+      'General Members',
+    ]);
+    assert.strictEqual(
+      userSchema.attributes.membershipCategories.type,
+      'component',
+    );
+    assert.strictEqual(
+      userSchema.attributes.membershipCategories.repeatable,
+      true,
+    );
+    assert.strictEqual(
+      userSchema.attributes.membershipCategories.component,
+      'membership.category',
+    );
+  });
+
+  it('leaves account deactivation to the users-permissions blocked flag', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const userSchema = require('./extensions/users-permissions/content-types/user/schema.json');
+
+    // No parallel "active" field: Strapi's blocked flag is the single deactivation
+    // control, so an administrator cannot deactivate in one place and not another.
+    assert.strictEqual(userSchema.attributes.active, undefined);
+    assert.strictEqual(userSchema.attributes.blocked.default, false);
+  });
+
+  it('seeds sample members with their membership categories', async () => {
+    const seededUsers: Array<Record<string, unknown>> = [];
+    const fakeStrapi = {
+      db: {
+        query: mock.fn((entity: string) => {
+          if (entity === 'plugin::users-permissions.user') {
+            return {
+              findOne: mock.fn(async () => null),
+              create: mock.fn(async () => ({ id: 1 })),
+            };
+          }
+          if (entity === 'plugin::users-permissions.role') {
+            return {
+              findOne: mock.fn(
+                async ({ where }: { where: { type: string } }) => ({
+                  id: where.type === 'member' ? 1 : 2,
+                }),
+              ),
+              create: mock.fn(async () => ({ id: 99 })),
+            };
+          }
+          return {
+            findOne: mock.fn(async () => null),
+            create: mock.fn(async () => ({ id: 1 })),
+          };
+        }),
+      },
+      service: mock.fn(() => ({
+        hashPassword: mock.fn(async () => 'hashed_pw'),
+      })),
+      // Components cannot be written through the raw query layer, so seeded
+      // accounts go through the documents service.
+      documents: mock.fn(() => ({
+        create: mock.fn(async ({ data }: { data: Record<string, unknown> }) => {
+          seededUsers.push(data);
+          return { id: seededUsers.length, ...data };
+        }),
+      })),
+      log: {
+        info: mock.fn(() => {}),
+        warn: mock.fn(() => {}),
+      },
+    };
+
+    await seedInitialData(fakeStrapi);
+
+    const boardMember = seededUsers.find((u) => u.email === 'board@dlc.org');
+    const generalMember = seededUsers.find((u) => u.email === 'member@dlc.org');
+
+    assert.deepStrictEqual(boardMember?.membershipCategories, [
+      { category: 'Board of Trustees' },
+    ]);
+    assert.deepStrictEqual(generalMember?.membershipCategories, [
+      { category: 'General Members' },
+    ]);
+  });
+});
+
 describe('Private Resource Schema & Seed Data', () => {
   it('validates that private-resource schema contains public, member, and board_only access levels', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -372,18 +697,14 @@ describe('Private Resource Schema & Seed Data', () => {
 
   it('seeds sample resources including public, member, and board_only tiers', async () => {
     const seededResources: Array<Record<string, unknown>> = [];
+    const seededStatuses: Array<string | undefined> = [];
     const fakeStrapi = {
       db: {
         query: mock.fn((entity: string) => {
           if (entity === 'api::private-resource.private-resource') {
             return {
               findOne: mock.fn(async () => null),
-              create: mock.fn(
-                async ({ data }: { data: Record<string, unknown> }) => {
-                  seededResources.push(data);
-                  return { id: seededResources.length, ...data };
-                },
-              ),
+              create: mock.fn(async () => ({ id: 1 })),
             };
           }
           return {
@@ -392,6 +713,29 @@ describe('Private Resource Schema & Seed Data', () => {
           };
         }),
       },
+      // Content audiences are repeatable components, which the raw query layer
+      // rejects, so the fixtures must be written through the documents service.
+      documents: mock.fn((uid: string) => {
+        if (uid !== 'api::private-resource.private-resource') {
+          return { create: mock.fn(async () => ({ id: 1 })) };
+        }
+        return {
+          create: mock.fn(
+            async ({
+              data,
+              status,
+            }: {
+              data: Record<string, unknown>;
+              status?: string;
+            }) => {
+              seededResources.push(data);
+              seededStatuses.push(status);
+              return { id: seededResources.length, ...data };
+            },
+          ),
+          update: mock.fn(async () => ({ id: 1 })),
+        };
+      }),
       service: mock.fn(() => ({
         hashPassword: mock.fn(async () => 'hashed_pw'),
       })),
@@ -414,6 +758,89 @@ describe('Private Resource Schema & Seed Data', () => {
     assert.ok(
       boardRes,
       'Expected at least one board_only resource to be seeded',
+    );
+
+    // Every seeded fixture is in the reviewed state: it carries an explicit
+    // Content audience, so no seeded board record relies on the legacy tier.
+    for (const resource of seededResources) {
+      assert.ok(
+        Array.isArray(resource.audience) && resource.audience.length > 0,
+        `${String(resource.title)} must carry a Content audience`,
+      );
+    }
+
+    assert.deepStrictEqual(publicRes?.audience, [{ label: 'All members' }]);
+    assert.deepStrictEqual(memberRes?.audience, [{ label: 'All members' }]);
+    assert.deepStrictEqual(boardRes?.audience, [
+      { label: 'Board of Trustees' },
+    ]);
+    assert.ok(
+      seededStatuses.every((status) => status === 'published'),
+      'Seeded resources must be published so the portal can list them',
+    );
+  });
+
+  it('backfills a legacy seeded resource that has no Content audience', async () => {
+    const updates: Array<{
+      documentId: string;
+      data: Record<string, unknown>;
+    }> = [];
+    const fakeStrapi = {
+      db: {
+        query: mock.fn((entity: string) => {
+          if (entity === 'api::private-resource.private-resource') {
+            return {
+              findOne: mock.fn(async () => ({
+                id: 7,
+                documentId: 'legacy-resource',
+                audience: null,
+              })),
+              create: mock.fn(async () => ({ id: 1 })),
+            };
+          }
+          return {
+            findOne: mock.fn(async () => null),
+            create: mock.fn(async () => ({ id: 1 })),
+          };
+        }),
+      },
+      documents: mock.fn((uid: string) =>
+        uid === 'api::private-resource.private-resource'
+          ? {
+              create: mock.fn(async () => ({ id: 1 })),
+              update: mock.fn(
+                async (params: {
+                  documentId: string;
+                  data: Record<string, unknown>;
+                }) => {
+                  updates.push(params);
+                  return { id: 1 };
+                },
+              ),
+            }
+          : { create: mock.fn(async () => ({ id: 1 })) },
+      ),
+      service: mock.fn(() => ({
+        hashPassword: mock.fn(async () => 'hashed_pw'),
+      })),
+      log: {
+        info: mock.fn(() => {}),
+        warn: mock.fn(() => {}),
+      },
+    };
+
+    await seedInitialData(fakeStrapi);
+
+    assert.ok(
+      updates.length > 0,
+      'Expected the legacy record to be backfilled',
+    );
+    assert.ok(
+      updates.every(
+        (update) =>
+          update.documentId === 'legacy-resource' &&
+          Array.isArray(update.data.audience),
+      ),
     );
   });
 

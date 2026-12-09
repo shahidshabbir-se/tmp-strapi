@@ -1,0 +1,209 @@
+[2026-11-13 18:47:21.412] info: [transfer] Diagnostic log file: /home/shahid/Projects/freelance/dlc/apps/strapi/transfer_1794577641411.log (info-level messages are written here even without --verbose)
+[2026-11-13 18:47:21.412] info: [remote-destination-provider] establishing websocket connection
+
+[2026-11-13 18:47:22.855] info: [remote-destination-provider] established websocket connection
+
+[2026-11-13 18:47:22.855] info: [remote-destination-provider] creating dispatcher
+
+[2026-11-13 18:47:22.855] info: [remote-destination-provider] created dispatcher
+
+[2026-11-13 18:47:22.855] info: [remote-destination-provider] initialize transfer
+
+[2026-11-13 18:47:22.856] info: [remote-destination-provider] dispatching message command:init uuid:df6a65cc-2af4-4c4f-88cf-de7a8fa05692 sent:0
+
+[2026-11-13 18:47:23.303] info: [push-handler] received command:init uuid:df6a65cc-2af4-4c4f-88cf-de7a8fa05692
+
+[2026-11-13 18:47:23.303] info: [remote-destination-provider] received response to message command: init uuid: df6a65cc-2af4-4c4f-88cf-de7a8fa05692 sent: 0
+
+[2026-11-13 18:47:23.303] info: [remote-destination-provider] received response to message command: init uuid: df6a65cc-2af4-4c4f-88cf-de7a8fa05692 sent: 0
+
+[2026-11-13 18:47:23.303] info: [remote-destination-provider] initialized transfer be717c7e-3a08-4e89-81ff-a8016d452e45
+
+[2026-11-13 18:47:23.303] info: [remote-destination-provider] dispatching message action:bootstrap  uuid:fe456738-36d6-4383-90c1-86f3d62ae899 sent:0
+
+[2026-11-13 18:47:23.834] info: [push-handler] received transfer action:bootstrap step:action uuid:fe456738-36d6-4383-90c1-86f3d62ae899
+
+[2026-11-13 18:47:23.834] info: [remote-destination-provider] received response to message action:bootstrap  uuid:fe456738-36d6-4383-90c1-86f3d62ae899 sent:0
+
+[2026-11-13 18:47:23.834] info: [local-destination-provider] validating options
+
+[2026-11-13 18:47:23.834] info: [remote-destination-provider] received response to message action:bootstrap  uuid:fe456738-36d6-4383-90c1-86f3d62ae899 sent:0
+
+[2026-11-13 18:47:23.834] info: [remote-destination-provider] received response to message action:bootstrap  uuid:fe456738-36d6-4383-90c1-86f3d62ae899 sent:0
+
+[2026-11-13 18:47:23.834] info: [local-source-provider] getting metadata
+
+[2026-11-13 18:47:23.835] info: [remote-destination-provider] dispatching message action:getMetadata  uuid:6643fb33-968f-4faf-9048-8e65c4fd804b sent:0
+
+[2026-11-13 18:47:24.344] info: [push-handler] received transfer action:getMetadata step:action uuid:6643fb33-968f-4faf-9048-8e65c4fd804b
+
+[2026-11-13 18:47:24.344] info: [remote-destination-provider] received response to message action:getMetadata  uuid:6643fb33-968f-4faf-9048-8e65c4fd804b sent:0
+
+[2026-11-13 18:47:24.344] info: [local-destination-provider] getting metadata
+
+[2026-11-13 18:47:24.344] info: [remote-destination-provider] received response to message action:getMetadata  uuid:6643fb33-968f-4faf-9048-8e65c4fd804b sent:0
+
+[2026-11-13 18:47:24.344] info: [remote-destination-provider] received response to message action:getMetadata  uuid:6643fb33-968f-4faf-9048-8e65c4fd804b sent:0
+
+[2026-11-13 18:47:24.344] info: [local-source-provider] getting metadata
+
+[2026-11-13 18:47:24.345] info: [remote-destination-provider] dispatching message action:getMetadata  uuid:c50d3b9d-b13d-422b-9cec-2bec24a88bca sent:0
+
+[2026-11-13 18:47:24.855] info: [push-handler] received transfer action:getMetadata step:action uuid:c50d3b9d-b13d-422b-9cec-2bec24a88bca
+
+[2026-11-13 18:47:24.855] info: [remote-destination-provider] received response to message action:getMetadata  uuid:c50d3b9d-b13d-422b-9cec-2bec24a88bca sent:0
+
+[2026-11-13 18:47:24.855] info: [local-destination-provider] getting metadata
+
+[2026-11-13 18:47:24.855] info: [remote-destination-provider] received response to message action:getMetadata  uuid:c50d3b9d-b13d-422b-9cec-2bec24a88bca sent:0
+
+[2026-11-13 18:47:24.855] info: [remote-destination-provider] received response to message action:getMetadata  uuid:c50d3b9d-b13d-422b-9cec-2bec24a88bca sent:0
+
+[2026-11-13 18:47:24.856] info: [local-source-provider] getting schemas
+
+[2026-11-13 18:47:24.856] info: [remote-destination-provider] dispatching message action:getSchemas  uuid:e3256fe4-ef72-4775-9db8-41a84db8b196 sent:0
+
+[2026-11-13 18:47:25.368] info: [push-handler] received transfer action:getSchemas step:action uuid:e3256fe4-ef72-4775-9db8-41a84db8b196
+
+[2026-11-13 18:47:25.368] info: [remote-destination-provider] received response to message action:getSchemas  uuid:e3256fe4-ef72-4775-9db8-41a84db8b196 sent:0
+
+[2026-11-13 18:47:25.368] info: [local-destination-provider] getting schema
+
+[2026-11-13 18:47:25.368] info: [remote-destination-provider] received response to message action:getSchemas  uuid:e3256fe4-ef72-4775-9db8-41a84db8b196 sent:0
+
+[2026-11-13 18:47:27.582] info: [remote-destination-provider] received response to message action:getSchemas  uuid:e3256fe4-ef72-4775-9db8-41a84db8b196 sent:0
+
+[2026-11-13 18:47:27.586] info: [remote-destination-provider] dispatching message action:beforeTransfer  uuid:0ccaad97-e10f-4753-8b03-68b1176a7794 sent:0
+
+[2026-11-13 18:47:28.183] info: [push-handler] received transfer action:beforeTransfer step:action uuid:0ccaad97-e10f-4753-8b03-68b1176a7794
+
+[2026-11-13 18:47:28.183] info: [remote-destination-provider] received response to message action:beforeTransfer  uuid:0ccaad97-e10f-4753-8b03-68b1176a7794 sent:0
+
+[2026-11-13 18:47:28.183] info: [local-destination-provider] deleting all assets
+
+[2026-11-13 18:47:28.183] info: [remote-destination-provider] received response to message action:beforeTransfer  uuid:0ccaad97-e10f-4753-8b03-68b1176a7794 sent:0
+
+[2026-11-13 18:47:28.183] info: [local-destination-provider] deleting record 
+
+[2026-11-13 18:47:28.183] info: [remote-destination-provider] received response to message action:beforeTransfer  uuid:0ccaad97-e10f-4753-8b03-68b1176a7794 sent:0
+
+[2026-11-13 18:47:28.192] info: [remote-destination-provider] received response to message action:beforeTransfer  uuid:0ccaad97-e10f-4753-8b03-68b1176a7794 sent:0
+
+[2026-11-13 18:47:28.192] info: [local-source-provider] getting schemas
+
+[2026-11-13 18:47:28.193] info: [local-source-provider] creating entities read stream
+
+[2026-11-13 18:47:28.197] info: [remote-destination-provider] dispatching message action:start step:entities uuid:5b5f45d0-3993-4f7e-8c28-1acb8f35e614 sent:0
+
+[2026-11-13 18:47:28.656] info: [push-handler] received transfer action:start step:step uuid:5b5f45d0-3993-4f7e-8c28-1acb8f35e614
+
+[2026-11-13 18:47:28.657] info: [remote-destination-provider] received response to message action:start step:entities uuid:5b5f45d0-3993-4f7e-8c28-1acb8f35e614 sent:0
+
+[2026-11-13 18:47:28.657] info: [local-destination-provider] creating entities stream
+
+[2026-11-13 18:47:28.657] info: [remote-destination-provider] received response to message action:start step:entities uuid:5b5f45d0-3993-4f7e-8c28-1acb8f35e614 sent:0
+
+[2026-11-13 18:47:28.657] info: [remote-destination-provider] received response to message action:start step:entities uuid:5b5f45d0-3993-4f7e-8c28-1acb8f35e614 sent:0
+
+[2026-11-13 18:47:28.661] info: [remote-destination-provider] dispatching message action:stream step:entities uuid:18c73db9-43b3-4487-a4ce-314694772fc5 sent:0
+
+[2026-11-13 18:47:29.566] info: [push-handler] received transfer action:stream step:step uuid:18c73db9-43b3-4487-a4ce-314694772fc5
+
+[2026-11-13 18:47:29.566] info: [remote-destination-provider] received response to message action:stream step:entities uuid:18c73db9-43b3-4487-a4ce-314694772fc5 sent:0
+
+[2026-11-13 18:47:29.613] info: [remote-destination-provider] received response to message action:stream step:entities uuid:18c73db9-43b3-4487-a4ce-314694772fc5 sent:0
+
+[2026-11-13 18:47:29.617] info: [remote-destination-provider] dispatching message action:stream step:entities uuid:002ac52e-346e-4939-b339-efc9119d0bdb sent:0
+
+[2026-11-13 18:47:30.492] info: [push-handler] received transfer action:stream step:step uuid:002ac52e-346e-4939-b339-efc9119d0bdb
+
+[2026-11-13 18:47:30.492] info: [remote-destination-provider] received response to message action:stream step:entities uuid:002ac52e-346e-4939-b339-efc9119d0bdb sent:0
+
+[2026-11-13 18:47:30.492] info: [remote-destination-provider] received response to message action:stream step:entities uuid:002ac52e-346e-4939-b339-efc9119d0bdb sent:0
+
+[2026-11-13 18:47:30.492] info: [remote-destination-provider] dispatching message action:end step:entities uuid:5ea42cfb-3482-42e6-89d2-ce677fdd8a2c sent:0
+
+[2026-11-13 18:47:31.002] info: [push-handler] received transfer action:end step:step uuid:5ea42cfb-3482-42e6-89d2-ce677fdd8a2c
+
+[2026-11-13 18:47:31.002] info: [remote-destination-provider] received response to message action:end step:entities uuid:5ea42cfb-3482-42e6-89d2-ce677fdd8a2c sent:0
+
+[2026-11-13 18:47:31.002] info: [remote-destination-provider] received response to message action:end step:entities uuid:5ea42cfb-3482-42e6-89d2-ce677fdd8a2c sent:0
+
+[2026-11-13 18:47:31.003] info: [local-source-provider] creating links read stream
+
+[2026-11-13 18:47:31.005] info: [remote-destination-provider] dispatching message action:start step:links uuid:04d6c670-0418-431c-89ee-feabb79438ca sent:0
+
+[2026-11-13 18:47:31.451] info: [push-handler] received transfer action:start step:step uuid:04d6c670-0418-431c-89ee-feabb79438ca
+
+[2026-11-13 18:47:31.452] info: [remote-destination-provider] received response to message action:start step:links uuid:04d6c670-0418-431c-89ee-feabb79438ca sent:0
+
+[2026-11-13 18:47:31.452] info: [local-destination-provider] creating links write stream
+
+[2026-11-13 18:47:31.452] info: [remote-destination-provider] received response to message action:start step:links uuid:04d6c670-0418-431c-89ee-feabb79438ca sent:0
+
+[2026-11-13 18:47:31.452] info: [remote-destination-provider] received response to message action:start step:links uuid:04d6c670-0418-431c-89ee-feabb79438ca sent:0
+
+[2026-11-13 18:47:31.456] info: [remote-destination-provider] dispatching message action:stream step:links uuid:b2a7c11d-45c0-49c1-ab5e-9aca2be6c3f2 sent:0
+
+[2026-11-13 18:47:32.111] info: [push-handler] received transfer action:stream step:step uuid:b2a7c11d-45c0-49c1-ab5e-9aca2be6c3f2
+
+[2026-11-13 18:47:32.111] info: [remote-destination-provider] received response to message action:stream step:links uuid:b2a7c11d-45c0-49c1-ab5e-9aca2be6c3f2 sent:0
+
+[2026-11-13 18:47:32.121] info: [remote-destination-provider] received response to message action:stream step:links uuid:b2a7c11d-45c0-49c1-ab5e-9aca2be6c3f2 sent:0
+
+[2026-11-13 18:47:32.124] info: [remote-destination-provider] dispatching message action:stream step:links uuid:9b4cdfd9-6a2c-4280-bcda-91a677fbbd34 sent:0
+
+[2026-11-13 18:47:32.782] info: [push-handler] received transfer action:stream step:step uuid:9b4cdfd9-6a2c-4280-bcda-91a677fbbd34
+
+[2026-11-13 18:47:32.782] info: [remote-destination-provider] received response to message action:stream step:links uuid:9b4cdfd9-6a2c-4280-bcda-91a677fbbd34 sent:0
+
+[2026-11-13 18:47:32.782] info: [remote-destination-provider] received response to message action:stream step:links uuid:9b4cdfd9-6a2c-4280-bcda-91a677fbbd34 sent:0
+
+[2026-11-13 18:47:32.784] info: [remote-destination-provider] dispatching message action:stream step:links uuid:0a864fa8-0a01-4b87-99b9-59ea0e4b596a sent:0
+
+[2026-11-13 18:47:33.401] info: [push-handler] received transfer action:stream step:step uuid:0a864fa8-0a01-4b87-99b9-59ea0e4b596a
+
+[2026-11-13 18:47:33.402] info: [remote-destination-provider] received response to message action:stream step:links uuid:0a864fa8-0a01-4b87-99b9-59ea0e4b596a sent:0
+
+[2026-11-13 18:47:33.421] info: [remote-destination-provider] received response to message action:stream step:links uuid:0a864fa8-0a01-4b87-99b9-59ea0e4b596a sent:0
+
+[2026-11-13 18:47:33.426] info: [remote-destination-provider] dispatching message action:stream step:links uuid:9130c97a-6a12-4c09-8dd6-a1a468e248c2 sent:0
+
+[2026-11-13 18:47:33.945] info: [push-handler] received transfer action:stream step:step uuid:9130c97a-6a12-4c09-8dd6-a1a468e248c2
+
+[2026-11-13 18:47:33.945] info: [remote-destination-provider] received response to message action:stream step:links uuid:9130c97a-6a12-4c09-8dd6-a1a468e248c2 sent:0
+
+[2026-11-13 18:47:33.951] info: [remote-destination-provider] received response to message action:stream step:links uuid:9130c97a-6a12-4c09-8dd6-a1a468e248c2 sent:0
+
+[2026-11-13 18:47:33.952] info: [remote-destination-provider] dispatching message action:stream step:links uuid:ad76c11c-5cbe-49d4-a068-67258a04d626 sent:0
+
+[2026-11-13 18:47:34.421] info: [push-handler] received transfer action:stream step:step uuid:ad76c11c-5cbe-49d4-a068-67258a04d626
+
+[2026-11-13 18:47:34.421] info: [remote-destination-provider] received response to message action:stream step:links uuid:ad76c11c-5cbe-49d4-a068-67258a04d626 sent:0
+
+[2026-11-13 18:47:34.424] info: [remote-destination-provider] received response to message action:stream step:links uuid:ad76c11c-5cbe-49d4-a068-67258a04d626 sent:0
+
+[2026-11-13 18:47:34.425] info: [remote-destination-provider] dispatching message action:end step:links uuid:1d928ba9-dea4-4718-8533-bba353ea2f8d sent:0
+
+[2026-11-13 18:47:34.891] info: [push-handler] received transfer action:end step:step uuid:1d928ba9-dea4-4718-8533-bba353ea2f8d
+
+[2026-11-13 18:47:34.891] info: [remote-destination-provider] received response to message action:end step:links uuid:1d928ba9-dea4-4718-8533-bba353ea2f8d sent:0
+
+[2026-11-13 18:47:34.892] info: [remote-destination-provider] received response to message action:end step:links uuid:1d928ba9-dea4-4718-8533-bba353ea2f8d sent:0
+
+[2026-11-13 18:47:34.892] info: [remote-destination-provider] dispatching message action:close  uuid:df21408b-115d-4a10-8dcd-44625ef57849 sent:0
+
+[2026-11-13 18:47:35.338] info: [push-handler] received transfer action:close step:action uuid:df21408b-115d-4a10-8dcd-44625ef57849
+
+[2026-11-13 18:47:35.339] info: [remote-destination-provider] received response to message action:close  uuid:df21408b-115d-4a10-8dcd-44625ef57849 sent:0
+
+[2026-11-13 18:47:35.348] info: [remote-destination-provider] received response to message action:close  uuid:df21408b-115d-4a10-8dcd-44625ef57849 sent:0
+
+[2026-11-13 18:47:35.348] info: [remote-destination-provider] dispatching message command:end uuid:fc2f8e84-ec0b-4d30-89c7-7fcee0426e5c sent:0
+
+[2026-11-13 18:47:35.915] info: [push-handler] received command:end uuid:fc2f8e84-ec0b-4d30-89c7-7fcee0426e5c
+
+[2026-11-13 18:47:35.915] info: [remote-destination-provider] received response to message command: end uuid: fc2f8e84-ec0b-4d30-89c7-7fcee0426e5c sent: 0
+
+[2026-11-13 18:47:35.915] info: [remote-destination-provider] received response to message command: end uuid: fc2f8e84-ec0b-4d30-89c7-7fcee0426e5c sent: 0
+

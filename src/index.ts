@@ -1,6 +1,19 @@
 import crypto from 'node:crypto';
 
+import {
+  ensureMeetingReminderDeliveryUniqueKey,
+  registerMeetingReminderCron,
+} from './api/meeting/meeting-reminder-runtime';
 import { sampleArticles, sampleAuthors } from './seeds/articles';
+import {
+  ensureDefaultDiscussionSpaces,
+  linkLegacyDiscussionThreads,
+} from './seeds/discussions';
+import {
+  buildSampleCommitteeUpdates,
+  buildSampleInitiatives,
+} from './seeds/initiatives';
+import { buildSampleMeetings } from './seeds/meetings';
 import { articlesPageSeed, globalSeed, homePageSeed } from './seeds/pages';
 import { sampleResources } from './seeds/resources';
 import { samplePlaylists, sampleVideos } from './seeds/videos';
@@ -28,12 +41,29 @@ export const CORE_MEMBER_ROLES = [
   },
 ] as const;
 
+/**
+ * Self-service account actions.
+ *
+ * These two routes edit the caller and only the caller, so they are safe to
+ * grant to every signed-in member. The general users-permissions CRUD actions
+ * are deliberately NOT granted: `user.update` would let a member target any
+ * account, which is why the ordinary profile form could not work on a real CMS.
+ */
+export const SELF_SERVICE_ACCOUNT_ACTIONS = [
+  'api::portal-account.portal-account.updateProfile',
+  'api::portal-account.portal-account.changePassword',
+];
+
 export const CORE_MEMBER_PERMISSIONS: Record<string, string[]> = {
   member: [
     'plugin::users-permissions.user.me',
+    ...SELF_SERVICE_ACCOUNT_ACTIONS,
     'plugin::users-permissions.role.find',
-    'api::private-resource.private-resource.find',
-    'api::private-resource.private-resource.findOne',
+    'api::meeting.meeting.find',
+    'api::meeting.meeting.findOne',
+    'api::meeting.meeting.roster',
+    'api::meeting.meeting.recordAttendance',
+    'api::meeting-rsvp.meeting-rsvp.respond',
     'api::committee.committee.find',
     'api::committee.committee.findOne',
     'api::officer.officer.find',
@@ -41,9 +71,13 @@ export const CORE_MEMBER_PERMISSIONS: Record<string, string[]> = {
   ],
   board_member: [
     'plugin::users-permissions.user.me',
+    ...SELF_SERVICE_ACCOUNT_ACTIONS,
     'plugin::users-permissions.role.find',
-    'api::private-resource.private-resource.find',
-    'api::private-resource.private-resource.findOne',
+    'api::meeting.meeting.find',
+    'api::meeting.meeting.findOne',
+    'api::meeting.meeting.roster',
+    'api::meeting.meeting.recordAttendance',
+    'api::meeting-rsvp.meeting-rsvp.respond',
     'api::committee.committee.find',
     'api::committee.committee.findOne',
     'api::officer.officer.find',
@@ -51,7 +85,13 @@ export const CORE_MEMBER_PERMISSIONS: Record<string, string[]> = {
   ],
   editor: [
     'plugin::users-permissions.user.me',
+    ...SELF_SERVICE_ACCOUNT_ACTIONS,
     'plugin::users-permissions.role.find',
+    'api::meeting.meeting.find',
+    'api::meeting.meeting.findOne',
+    'api::meeting.meeting.roster',
+    'api::meeting.meeting.recordAttendance',
+    'api::meeting-rsvp.meeting-rsvp.respond',
     'api::private-resource.private-resource.find',
     'api::private-resource.private-resource.findOne',
     'api::private-resource.private-resource.create',
@@ -70,7 +110,13 @@ export const CORE_MEMBER_PERMISSIONS: Record<string, string[]> = {
   ],
   admin: [
     'plugin::users-permissions.user.me',
+    ...SELF_SERVICE_ACCOUNT_ACTIONS,
     'plugin::users-permissions.role.find',
+    'api::meeting.meeting.find',
+    'api::meeting.meeting.findOne',
+    'api::meeting.meeting.roster',
+    'api::meeting.meeting.recordAttendance',
+    'api::meeting-rsvp.meeting-rsvp.respond',
     'api::private-resource.private-resource.find',
     'api::private-resource.private-resource.findOne',
     'api::private-resource.private-resource.create',
@@ -88,6 +134,48 @@ export const CORE_MEMBER_PERMISSIONS: Record<string, string[]> = {
     'api::officer.officer.delete',
   ],
 };
+
+/** Stale grants to remove from member roles so the CMS cannot disclose resources. */
+const PRIVATE_RESOURCE_READ_ACTIONS = [
+  'api::private-resource.private-resource.find',
+  'api::private-resource.private-resource.findOne',
+];
+
+/**
+ * General user CRUD is never a member permission.
+ *
+ * The self-service profile and password routes replace it. Removing any direct
+ * grant on every bootstrap keeps a previously over-broad member role from
+ * regaining the ability to edit another account.
+ */
+const GENERAL_USER_CRUD_ACTIONS = [
+  'plugin::users-permissions.user.find',
+  'plugin::users-permissions.user.findOne',
+  'plugin::users-permissions.user.create',
+  'plugin::users-permissions.user.update',
+  'plugin::users-permissions.user.delete',
+];
+
+/**
+ * Discussion content is served only through the Next.js policy, which reads the
+ * live account and the published space before answering. A member-facing or
+ * public role must never reach the CMS collection directly, because the CMS
+ * cannot express "selected account OR membership category". Bootstrap removes
+ * any stale grant left by a manual change.
+ */
+const DISCUSSION_CONTENT_TYPES = [
+  'api::discussion-space.discussion-space',
+  'api::discussion-thread.discussion-thread',
+  'api::discussion-reply.discussion-reply',
+  'api::discussion-read-state.discussion-read-state',
+];
+
+export const DISCUSSION_ACTIONS_TO_REVOKE: string[] =
+  DISCUSSION_CONTENT_TYPES.flatMap((uid) =>
+    ['find', 'findOne', 'create', 'update', 'delete'].map(
+      (action) => `${uid}.${action}`,
+    ),
+  );
 
 export const PUBLIC_PERMISSIONS: string[] = [
   'api::committee.committee.find',
@@ -120,6 +208,7 @@ export interface StrapiAppContext {
       findOne?: (params: unknown) => Promise<unknown>;
       create?: (params: unknown) => Promise<unknown>;
       update?: (params: unknown) => Promise<unknown>;
+      deleteMany?: (params: unknown) => Promise<unknown>;
     };
     lifecycles?: {
       subscribe?: (subscriber: {
@@ -232,6 +321,17 @@ export async function seedInitialData(strapi: unknown) {
         >;
       }
     >;
+    documents?: (uid: string) => {
+      create?: (params: {
+        data: Record<string, unknown>;
+        status?: 'draft' | 'published';
+      }) => Promise<Record<string, unknown> | null>;
+      update?: (params: {
+        documentId: string;
+        data: Record<string, unknown>;
+        status?: 'draft' | 'published';
+      }) => Promise<Record<string, unknown> | null>;
+    };
     log?: {
       info?: (...args: unknown[]) => void;
       warn?: (...args: unknown[]) => void;
@@ -313,6 +413,7 @@ export async function seedInitialData(strapi: unknown) {
           organization: 'Diversity & Leadership Council',
           title: 'Trustee & Board Chair',
           bio: 'Dedicated to institutional moral leadership and fiduciary stewardship.',
+          categories: ['Board of Trustees'],
         },
         {
           username: 'member',
@@ -323,6 +424,7 @@ export async function seedInitialData(strapi: unknown) {
           organization: 'Pacific Institute of Governance',
           title: 'Collaborative Research Fellow',
           bio: 'Fellow focused on interdisciplinary leadership ethics and collaborative dialogues.',
+          categories: ['General Members'],
         },
         {
           username: 'editor',
@@ -333,6 +435,7 @@ export async function seedInitialData(strapi: unknown) {
           organization: 'Center for Public Integrity',
           title: 'Senior Content Editor',
           bio: 'Editor managing publications, convening briefs, and digital archives.',
+          categories: ['General Members'],
         },
       ];
 
@@ -349,7 +452,19 @@ export async function seedInitialData(strapi: unknown) {
           })) as { id?: number } | null;
 
           if (role?.id && passwordHash) {
-            await userQuery.create?.({
+            // Membership categories are components. The raw query layer treats
+            // nested objects as relation ids and rejects them, so the account is
+            // written through the documents service, which also saves components.
+            const documents = strapiAny.documents?.(
+              'plugin::users-permissions.user',
+            );
+            if (!documents?.create) {
+              throw new Error(
+                'The Strapi documents service is required to seed member accounts',
+              );
+            }
+
+            await documents.create({
               data: {
                 username: u.username,
                 email: u.email,
@@ -362,6 +477,11 @@ export async function seedInitialData(strapi: unknown) {
                 organization: u.organization,
                 title: u.title,
                 bio: u.bio,
+                // Membership categories gate portal access (see
+                // apps/web/lib/portal/access.ts); a member may hold several.
+                membershipCategories: u.categories.map((category) => ({
+                  category,
+                })),
               },
             });
             strapiAny.log?.info?.(
@@ -462,31 +582,94 @@ export async function seedInitialData(strapi: unknown) {
     const resourceQuery = strapiAny.db?.query?.(
       'api::private-resource.private-resource',
     );
-    if (resourceQuery) {
+    const resourceDocuments = strapiAny.documents?.(
+      'api::private-resource.private-resource',
+    );
+    if (resourceQuery && resourceDocuments?.create) {
       // Sample resources carry no attachment (`file`) metadata: nothing is
       // uploaded in local development, and invented sizes or formats would be
       // presented to visitors as fact. Each record instead points `externalUrl`
       // at a real, stable public reference document, so "Open resource" opens
       // something real. These are stand-ins for local seeding only; they are
       // never production content.
-
+      //
+      // Content audiences are repeatable components, which the raw query layer
+      // rejects, so records are written through the documents service.
       for (const res of sampleResources) {
-        const existing = await resourceQuery.findOne?.({
+        const existing = (await resourceQuery.findOne?.({
           where: { title: res.title },
-        });
+        })) as { id?: number; documentId?: string; audience?: unknown } | null;
+        const { topicSlugs, ...resourceData } = res;
+        const topicIds = topicSlugs
+          .map((slug) => seededTopics[slug])
+          .filter(Boolean);
+
         if (!existing) {
-          const { topicSlugs, ...resourceData } = res;
-          const topicIds = topicSlugs
-            .map((slug) => seededTopics[slug])
-            .filter(Boolean);
-          await resourceQuery.create?.({
+          await resourceDocuments.create({
             data: {
               ...resourceData,
-              publishedAt: new Date().toISOString(),
               ...(topicIds.length > 0 ? { topics: topicIds } : {}),
             },
+            status: 'published',
+          });
+          continue;
+        }
+
+        // Development-only legacy backfill, mirroring the production runbook:
+        // a seeded record that predates Content audiences receives the audience
+        // its reviewed fixture describes. Nothing is overwritten once an
+        // administrator has set one.
+        if (
+          existing.documentId &&
+          resourceDocuments.update &&
+          (existing.audience === null || existing.audience === undefined)
+        ) {
+          await resourceDocuments.update({
+            documentId: existing.documentId,
+            data: { audience: resourceData.audience },
           });
         }
+      }
+    }
+
+    // 4b. Seed Sample Meetings
+    strapiAny.log?.info?.('[Seed] Seeding meetings');
+    const meetingQuery = strapiAny.db?.query?.('api::meeting.meeting');
+    const meetingDocuments = strapiAny.documents?.('api::meeting.meeting');
+    if (meetingQuery && meetingDocuments?.create && resourceQuery) {
+      for (const sample of buildSampleMeetings()) {
+        const existing = await meetingQuery.findOne?.({
+          where: { slug: sample.slug },
+        });
+        if (existing) continue;
+
+        const organizer = (await userQuery.findOne?.({
+          where: { email: sample.organizerEmail },
+        })) as { id?: number } | null;
+        const materialIds: number[] = [];
+        for (const title of sample.materialTitles) {
+          const material = (await resourceQuery.findOne?.({
+            where: { title },
+          })) as { id?: number } | null;
+          if (material?.id) materialIds.push(material.id);
+        }
+
+        await meetingDocuments.create({
+          data: {
+            title: sample.title,
+            slug: sample.slug,
+            audience: sample.audience.map((label) => ({ label })),
+            ...(organizer?.id ? { organizer: organizer.id } : {}),
+            startsAt: sample.startsAt,
+            timeZone: sample.timeZone,
+            rsvpDeadline: sample.rsvpDeadline,
+            location: sample.location,
+            joinUrl: sample.joinUrl,
+            agenda: sample.agenda,
+            ...(materialIds.length > 0 ? { materials: materialIds } : {}),
+          },
+          status: 'published',
+        });
       }
     }
 
@@ -652,6 +835,133 @@ export async function seedInitialData(strapi: unknown) {
       }
     }
 
+    // 5b. Seed sample initiatives and committee updates. Initiatives are portal
+    // content with exactly one sponsoring Committee and an explicit Content
+    // audience. Related meetings and resources keep their own access rules; the
+    // website filters both before rendering them.
+    strapiAny.log?.info?.('[Seed] Seeding initiatives and committee updates');
+    const initiativeQuery = strapiAny.db?.query?.('api::initiative.initiative');
+    const initiativeDocuments = strapiAny.documents?.(
+      'api::initiative.initiative',
+    );
+    const committeeUpdateQuery = strapiAny.db?.query?.(
+      'api::committee-update.committee-update',
+    );
+    const committeeUpdateDocuments = strapiAny.documents?.(
+      'api::committee-update.committee-update',
+    );
+    if (
+      initiativeQuery &&
+      initiativeDocuments?.create &&
+      committeeUpdateQuery &&
+      committeeUpdateDocuments?.create
+    ) {
+      const resolveCommitteeId = async (
+        slug: string,
+      ): Promise<number | null> => {
+        if (!committeeQuery) return null;
+        const row = (await committeeQuery.findOne?.({
+          where: { slug },
+        })) as { id?: number } | null;
+        return row?.id ?? null;
+      };
+
+      const resolveMeetingIds = async (titles: string[]): Promise<number[]> => {
+        if (!meetingQuery) return [];
+        const ids: number[] = [];
+        for (const title of titles) {
+          const row = (await meetingQuery.findOne?.({
+            where: { title },
+          })) as { id?: number } | null;
+          if (row?.id) ids.push(row.id);
+        }
+        return ids;
+      };
+
+      const resolveResourceIds = async (
+        titles: string[],
+      ): Promise<number[]> => {
+        if (!resourceQuery) return [];
+        const ids: number[] = [];
+        for (const title of titles) {
+          const row = (await resourceQuery.findOne?.({
+            where: { title },
+          })) as { id?: number } | null;
+          if (row?.id) ids.push(row.id);
+        }
+        return ids;
+      };
+
+      const initiativeIds: Record<string, number> = {};
+      for (const sample of buildSampleInitiatives()) {
+        const existing = (await initiativeQuery.findOne?.({
+          where: { slug: sample.slug },
+        })) as { id?: number } | null;
+        if (existing?.id) {
+          initiativeIds[sample.slug] = existing.id;
+          continue;
+        }
+
+        const committeeId = await resolveCommitteeId(sample.committeeSlug);
+        if (!committeeId) continue;
+
+        const [meetingIds, resourceIds] = await Promise.all([
+          resolveMeetingIds(sample.meetingTitles),
+          resolveResourceIds(sample.resourceTitles),
+        ]);
+
+        const created = (await initiativeDocuments.create({
+          data: {
+            title: sample.title,
+            slug: sample.slug,
+            purpose: sample.purpose,
+            lead: sample.lead,
+            status: sample.status,
+            audience: sample.audience,
+            committee: committeeId,
+            ...(meetingIds.length > 0 ? { meetings: meetingIds } : {}),
+            ...(resourceIds.length > 0 ? { resources: resourceIds } : {}),
+          },
+          status: 'published',
+        })) as { id?: number } | null;
+        if (created?.id) initiativeIds[sample.slug] = created.id;
+      }
+
+      for (const sample of buildSampleCommitteeUpdates()) {
+        const existing = await committeeUpdateQuery.findOne?.({
+          where: { slug: sample.slug },
+        });
+        if (existing) continue;
+
+        const committeeId = await resolveCommitteeId(sample.committeeSlug);
+        if (!committeeId) continue;
+
+        const [meetingIds, resourceIds] = await Promise.all([
+          resolveMeetingIds(sample.meetingTitles),
+          resolveResourceIds(sample.resourceTitles),
+        ]);
+        const initiativeId = sample.initiativeSlug
+          ? initiativeIds[sample.initiativeSlug]
+          : undefined;
+
+        await committeeUpdateDocuments.create({
+          data: {
+            title: sample.title,
+            slug: sample.slug,
+            publishedOn: sample.publishedOn,
+            preview: sample.preview,
+            body: sample.body,
+            audience: sample.audience,
+            committee: committeeId,
+            ...(initiativeId ? { initiative: initiativeId } : {}),
+            ...(meetingIds.length > 0 ? { meetings: meetingIds } : {}),
+            ...(resourceIds.length > 0 ? { resources: resourceIds } : {}),
+          },
+          status: 'published',
+        });
+      }
+    }
+
     // 6. Seed Sample Videos and Playlists
     strapiAny.log?.info?.('[Seed] Seeding videos and playlists');
     const videoQuery = strapiAny.db?.query?.('api::video.video');
@@ -796,6 +1106,106 @@ export async function seedInitialData(strapi: unknown) {
     } catch (err) {
       strapiAny.log?.warn?.('[Seed] Page content seeding skipped:', err);
     }
+
+    // 9. Seed sample portal announcements, one per Content audience, so local
+    // development can exercise audience-scoped lists and details. These are
+    // stand-ins only and are never production content.
+    strapiAny.log?.info?.('[Seed] Seeding announcements');
+    const announcementQuery = strapiAny.db?.query?.(
+      'api::announcement.announcement',
+    );
+    const announcementDocuments = strapiAny.documents?.(
+      'api::announcement.announcement',
+    );
+    if (announcementQuery && announcementDocuments?.create) {
+      const paragraph = (text: string) => ({
+        type: 'paragraph',
+        children: [{ type: 'text', text }],
+      });
+      const sampleAnnouncements = [
+        {
+          title: '2025 Annual Member Assembly & Plenary Registration',
+          slug: '2025-annual-member-assembly',
+          publishedOn: '2025-02-18',
+          preview:
+            'Registration is open for the hybrid Spring Assembly. Submit breakout proposals and review the collaborative priority briefs before the session.',
+          body: [
+            paragraph(
+              'Registration is now open for the hybrid Spring Assembly. Members can join on site or online, and the plenary will be recorded for those who cannot attend live.',
+            ),
+            paragraph(
+              'Breakout proposals are due two weeks before the session. Please review the collaborative priority briefs in the resource library and bring your questions to the plenary.',
+            ),
+          ],
+          audience: ['All members'],
+        },
+        {
+          title: 'Advisory Board Nominations Open for 2025',
+          slug: 'advisory-board-nominations-2025',
+          publishedOn: '2025-02-04',
+          preview:
+            'The Governance & Nominations Committee is accepting Advisory Board nominations through the end of the month.',
+          body: [
+            paragraph(
+              'The Governance & Nominations Committee is accepting nominations for the Advisory Board through the end of the month.',
+            ),
+            paragraph(
+              'Nominees should bring cross-sector experience and a commitment to collaborative leadership. Please send questions to the committee chair.',
+            ),
+          ],
+          audience: ['Advisory Board'],
+        },
+        {
+          title: 'Q1 Governance & Board Resolutions Published',
+          slug: 'q1-governance-resolutions',
+          publishedOn: '2025-01-22',
+          preview:
+            'The Board of Trustees has published ratified resolutions, committee appointment notices, and the updated assembly charter.',
+          body: [
+            paragraph(
+              'The Board of Trustees has ratified the Q1 resolutions and published them with the committee appointment notices and the updated assembly charter.',
+            ),
+            paragraph(
+              'Trustees can review the resolutions in the Board Room archive. Minutes will follow after the next quarterly meeting.',
+            ),
+          ],
+          audience: ['Board of Trustees'],
+        },
+        {
+          title: 'New Working Draft: Collaborative Public Health Leadership',
+          slug: 'collaborative-public-health-leadership-draft',
+          publishedOn: '2025-01-10',
+          preview:
+            'The health equity working group has released its initial findings for member consultation before the draft is finalized.',
+          body: [
+            paragraph(
+              'The health equity working group has released its initial findings on collaborative public health leadership.',
+            ),
+            paragraph(
+              'Members are invited to review the draft and join the consultation roundtables scheduled for next month.',
+            ),
+          ],
+          audience: ['General Members'],
+        },
+      ];
+
+      for (const announcement of sampleAnnouncements) {
+        const existing = await announcementQuery.findOne?.({
+          where: { slug: announcement.slug },
+        });
+        if (existing) continue;
+
+        await announcementDocuments.create({
+          data: {
+            ...announcement,
+            // Content audiences are components; the documents service saves
+            // them, the raw query layer would treat the rows as relation ids.
+            audience: announcement.audience.map((label) => ({ label })),
+          },
+          status: 'published',
+        });
+      }
+    }
   } catch (err) {
     strapiAny.log?.warn?.(
       '[Seed] Initial data seeding skipped:',
@@ -815,9 +1225,14 @@ export default {
             where: { type?: string; action?: string; role?: number };
           }) => Promise<{ id: number } | null>;
           create: (params: { data: unknown }) => Promise<{ id: number }>;
+          deleteMany: (params: {
+            where: { role: number; action: { $in: string[] } };
+          }) => Promise<{ count: number }>;
         };
       };
     };
+
+    const roleIds = new Map<string, number>();
 
     for (const role of CORE_MEMBER_ROLES) {
       let existing = (await strapiTyped.db
@@ -835,6 +1250,7 @@ export default {
       }
 
       if (existing?.id) {
+        roleIds.set(role.type, existing.id);
         const actions = CORE_MEMBER_PERMISSIONS[role.type] ?? [];
         for (const action of actions) {
           const existingPermission = await strapiTyped.db
@@ -860,6 +1276,45 @@ export default {
       }
     }
 
+    // Existing deployments may already carry direct read grants from the old
+    // role-based model. Removing them on every bootstrap is narrow and
+    // idempotent: editorial and administrative roles keep their access.
+    for (const roleType of ['member', 'board_member'] as const) {
+      const roleId = roleIds.get(roleType);
+      if (!roleId) continue;
+
+      await strapiTyped.db
+        .query('plugin::users-permissions.permission')
+        .deleteMany({
+          where: {
+            role: roleId,
+            action: { $in: PRIVATE_RESOURCE_READ_ACTIONS },
+          },
+        });
+
+      // Self-service account writes are the only account actions a member
+      // needs; no member role keeps general user CRUD.
+      await strapiTyped.db
+        .query('plugin::users-permissions.permission')
+        .deleteMany({
+          where: {
+            role: roleId,
+            action: { $in: GENERAL_USER_CRUD_ACTIONS },
+          },
+        });
+
+      // Discussion content is enforced by the website against the live account
+      // and the published space, never by a member role in the CMS.
+      await strapiTyped.db
+        .query('plugin::users-permissions.permission')
+        .deleteMany({
+          where: {
+            role: roleId,
+            action: { $in: DISCUSSION_ACTIONS_TO_REVOKE },
+          },
+        });
+    }
+
     const publicRole = (await strapiTyped.db
       .query('plugin::users-permissions.role')
       .findOne({
@@ -867,6 +1322,16 @@ export default {
       })) as { id: number } | null;
 
     if (publicRole?.id) {
+      // A manual grant on the public role must not expose member discussions.
+      await strapiTyped.db
+        .query('plugin::users-permissions.permission')
+        .deleteMany({
+          where: {
+            role: publicRole.id,
+            action: { $in: DISCUSSION_ACTIONS_TO_REVOKE },
+          },
+        });
+
       for (const action of PUBLIC_PERMISSIONS) {
         const existingPermission = await strapiTyped.db
           .query('plugin::users-permissions.permission')
@@ -901,6 +1366,48 @@ export default {
         }
       },
     });
+
+    // Fixed 24-hour meeting email offsets run only when an operator opts in.
+    // The default is off so a deployment cannot mail members before SMTP and a
+    // non-production transport are deliberately configured. The unique ledger
+    // index is verified before scheduling: without it, two processes could
+    // both claim and send the same message.
+    const remindersEnabled = process.env.MEETING_REMINDERS_ENABLED === 'true';
+    const ledgerReady = remindersEnabled
+      ? await ensureMeetingReminderDeliveryUniqueKey(
+          strapi as Parameters<
+            typeof ensureMeetingReminderDeliveryUniqueKey
+          >[0],
+        )
+      : false;
+    const reminderCron =
+      remindersEnabled && !ledgerReady
+        ? { scheduled: false, reason: 'ledger-unavailable' as const }
+        : registerMeetingReminderCron(
+            strapi as Parameters<typeof registerMeetingReminderCron>[0],
+            process.env,
+          );
+    if (reminderCron.scheduled) {
+      (strapi as { log?: { info?: (...args: unknown[]) => void } }).log?.info?.(
+        `[meeting-reminders] scheduled with cron "${reminderCron.expression}"`,
+      );
+    } else if (reminderCron.reason === 'cron-unavailable') {
+      (strapi as { log?: { warn?: (...args: unknown[]) => void } }).log?.warn?.(
+        '[meeting-reminders] enabled but the Strapi cron service is unavailable',
+      );
+    } else if (reminderCron.reason === 'ledger-unavailable') {
+      (
+        strapi as { log?: { error?: (...args: unknown[]) => void } }
+      ).log?.error?.(
+        '[meeting-reminders] enabled but the delivery ledger unique key could not be ensured (duplicate keys or a database error); the job was not scheduled and no ledger rows were changed. See the duplicate-ledger recovery steps in README.md',
+      );
+    }
+
+    // The five legacy spaces are structural records, not development samples:
+    // existing threads must keep their space on every deployment. Creation is
+    // idempotent by slug and never overwrites an administrator's edits.
+    await ensureDefaultDiscussionSpaces(strapi);
+    await linkLegacyDiscussionThreads(strapi);
 
     // Seed initial admin, test member accounts, and sample private resources ONLY in development
     if (process.env.NODE_ENV === 'development') {

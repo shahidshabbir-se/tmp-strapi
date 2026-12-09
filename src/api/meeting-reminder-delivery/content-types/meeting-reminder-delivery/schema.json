@@ -1,0 +1,72 @@
+{
+  "kind": "collectionType",
+  "collectionName": "meeting_reminder_deliveries",
+  "info": {
+    "singularName": "meeting-reminder-delivery",
+    "pluralName": "meeting-reminder-deliveries",
+    "displayName": "Meeting reminder delivery",
+    "description": "One row per reminder email claim. A missing status is a legacy delivered row; sent rows are final, failed rows are retryable, and claimed/unknown rows require explicit operator reconciliation."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": {
+      "visible": true
+    },
+    "content-type-builder": {
+      "visible": false
+    }
+  },
+  "attributes": {
+    "deliveryKey": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "meetingDocumentId": {
+      "type": "string",
+      "required": true
+    },
+    "memberId": {
+      "type": "string",
+      "required": true
+    },
+    "kind": {
+      "type": "enumeration",
+      "enum": ["rsvp_nudge", "meeting_reminder"],
+      "required": true
+    },
+    "scheduledFor": {
+      "type": "datetime",
+      "required": true
+    },
+    "sentAt": {
+      "type": "datetime"
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": ["claimed", "sent", "failed", "unknown"]
+    },
+    "claimedAt": {
+      "type": "datetime"
+    },
+    "attemptId": {
+      "type": "string"
+    },
+    "failedAt": {
+      "type": "datetime"
+    },
+    "failureKind": {
+      "type": "enumeration",
+      "enum": ["definitive", "unknown"]
+    },
+    "lastError": {
+      "type": "text"
+    },
+    "recipient": {
+      "type": "email",
+      "required": true
+    }
+  }
+}

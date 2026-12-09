@@ -1,0 +1,42 @@
+{
+    "kind": "collectionType",
+    "collectionName": "meeting_attendances",
+    "info": {
+        "singularName": "meeting-attendance",
+        "pluralName": "meeting-attendances",
+        "displayName": "Meeting Attendance",
+        "description": "One explicit attendance record per member and meeting. Not recorded until a Meeting organizer marks Present or Absent."
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "attendanceKey": {
+            "type": "string",
+            "required": true,
+            "unique": true
+        },
+        "meeting": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::meeting.meeting",
+            "required": true
+        },
+        "member": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::users-permissions.user",
+            "required": true
+        },
+        "status": {
+            "type": "enumeration",
+            "enum": ["present", "absent"],
+            "required": true
+        },
+        "recordedAt": {
+            "type": "datetime",
+            "required": true
+        }
+    }
+}

@@ -1,0 +1,66 @@
+{
+  "kind": "collectionType",
+  "collectionName": "committee_updates",
+  "info": {
+    "singularName": "committee-update",
+    "pluralName": "committee-updates",
+    "displayName": "Committee update",
+    "description": "A published update from one Committee, optionally about one of its Initiatives, with an explicit Content audience"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "title",
+      "required": true
+    },
+    "publishedOn": {
+      "type": "date",
+      "required": true
+    },
+    "preview": {
+      "type": "text",
+      "required": true,
+      "maxLength": 280
+    },
+    "body": {
+      "type": "blocks",
+      "required": true
+    },
+    "audience": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.content-audience",
+      "required": true,
+      "min": 1
+    },
+    "committee": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::committee.committee",
+      "required": true
+    },
+    "initiative": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::initiative.initiative"
+    },
+    "meetings": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::meeting.meeting"
+    },
+    "resources": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::private-resource.private-resource"
+    }
+  }
+}

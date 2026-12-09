@@ -1,0 +1,31 @@
+{
+  "kind": "collectionType",
+  "collectionName": "discussion_read_states",
+  "info": {
+    "singularName": "discussion-read-state",
+    "pluralName": "discussion-read-states",
+    "displayName": "Discussion Read State",
+    "description": "The last time one member read one Discussion thread, for portal-only unread markers"
+  },
+  "options": {
+    "draftAndPublish": false,
+    "timestamps": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "user": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "thread": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::discussion-thread.discussion-thread"
+    },
+    "lastReadAt": {
+      "type": "datetime",
+      "required": true
+    }
+  }
+}

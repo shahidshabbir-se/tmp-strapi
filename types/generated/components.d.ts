@@ -33,6 +33,25 @@ export interface ArticleComponentQuote extends Struct.ComponentSchema {
   };
 }
 
+export interface MembershipCategory extends Struct.ComponentSchema {
+  collectionName: 'components_membership_categories';
+  info: {
+    description: 'One predefined membership category assigned to a member account. A member may hold several.';
+    displayName: 'Membership category';
+  };
+  attributes: {
+    category: Schema.Attribute.Enumeration<
+      [
+        'Board of Trustees',
+        'Advisory Board',
+        'Board of Directors',
+        'General Members',
+      ]
+    > &
+      Schema.Attribute.Required;
+  };
+}
+
 export interface MiscSocialLinks extends Struct.ComponentSchema {
   collectionName: 'components_misc_social_links';
   info: {
@@ -62,6 +81,26 @@ export interface PlaylistPlaylistItem extends Struct.ComponentSchema {
         number
       >;
     video: Schema.Attribute.Relation<'oneToOne', 'api::video.video'>;
+  };
+}
+
+export interface SharedContentAudience extends Struct.ComponentSchema {
+  collectionName: 'components_shared_content_audiences';
+  info: {
+    description: 'One label selecting who may read a portal content item. "All members" reaches every active signed-in member; every other label matches a Membership category exactly. A member sees the item when any label matches, so select each audience deliberately.';
+    displayName: 'Content audience';
+  };
+  attributes: {
+    label: Schema.Attribute.Enumeration<
+      [
+        'All members',
+        'Board of Trustees',
+        'Advisory Board',
+        'Board of Directors',
+        'General Members',
+      ]
+    > &
+      Schema.Attribute.Required;
   };
 }
 
@@ -110,8 +149,10 @@ declare module '@strapi/strapi' {
       'article-component.image-with-caption': ArticleComponentImageWithCaption;
       'article-component.paragraph': ArticleComponentParagraph;
       'article-component.quote': ArticleComponentQuote;
+      'membership.category': MembershipCategory;
       'misc.social-links': MiscSocialLinks;
       'playlist.playlist-item': PlaylistPlaylistItem;
+      'shared.content-audience': SharedContentAudience;
       'shared.partner': SharedPartner;
       'shared.section': SharedSection;
       'shared.text-card': SharedTextCard;

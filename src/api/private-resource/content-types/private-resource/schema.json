@@ -35,6 +35,12 @@
       "default": "member",
       "required": true
     },
+    "audience": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.content-audience",
+      "required": true
+    },
     "file": {
       "type": "media",
       "multiple": false,

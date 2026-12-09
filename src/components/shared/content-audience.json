@@ -1,0 +1,21 @@
+{
+  "collectionName": "components_shared_content_audiences",
+  "info": {
+    "displayName": "Content audience",
+    "description": "One label selecting who may read a portal content item. \"All members\" reaches every active signed-in member; every other label matches a Membership category exactly. A member sees the item when any label matches, so select each audience deliberately."
+  },
+  "options": {},
+  "attributes": {
+    "label": {
+      "type": "enumeration",
+      "enum": [
+        "All members",
+        "Board of Trustees",
+        "Advisory Board",
+        "Board of Directors",
+        "General Members"
+      ],
+      "required": true
+    }
+  }
+}

@@ -76,6 +76,11 @@
     },
     "bio": {
       "type": "text"
+    },
+    "membershipCategories": {
+      "type": "component",
+      "repeatable": true,
+      "component": "membership.category"
     }
   }
 }

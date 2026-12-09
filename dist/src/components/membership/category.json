@@ -1,0 +1,20 @@
+{
+    "collectionName": "components_membership_categories",
+    "info": {
+        "displayName": "Membership category",
+        "description": "One predefined membership category assigned to a member account. A member may hold several."
+    },
+    "options": {},
+    "attributes": {
+        "category": {
+            "type": "enumeration",
+            "enum": [
+                "Board of Trustees",
+                "Advisory Board",
+                "Board of Directors",
+                "General Members"
+            ],
+            "required": true
+        }
+    }
+}

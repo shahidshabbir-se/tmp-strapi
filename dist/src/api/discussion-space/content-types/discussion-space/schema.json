@@ -1,0 +1,53 @@
+{
+    "kind": "collectionType",
+    "collectionName": "discussion_spaces",
+    "info": {
+        "singularName": "discussion-space",
+        "pluralName": "discussion-spaces",
+        "displayName": "Discussion Space",
+        "description": "A member discussion area. A member sees and posts when they match any selected Membership category, are an explicitly selected account, or the space is open to all active members. With no criteria, only a Portal administrator can read the space for moderation."
+    },
+    "options": {
+        "draftAndPublish": true,
+        "timestamps": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "name": {
+            "type": "string",
+            "required": true,
+            "maxLength": 120
+        },
+        "slug": {
+            "type": "uid",
+            "targetField": "name",
+            "required": true,
+            "maxLength": 120
+        },
+        "description": {
+            "type": "text",
+            "required": true,
+            "maxLength": 500
+        },
+        "sortOrder": {
+            "type": "integer",
+            "default": 0,
+            "required": true
+        },
+        "allActiveMembers": {
+            "type": "boolean",
+            "default": false,
+            "required": true
+        },
+        "membershipCategories": {
+            "type": "component",
+            "repeatable": true,
+            "component": "membership.category"
+        },
+        "selectedAccounts": {
+            "type": "relation",
+            "relation": "manyToMany",
+            "target": "plugin::users-permissions.user"
+        }
+    }
+}

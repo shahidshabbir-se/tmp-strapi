@@ -21,6 +21,7 @@ export default ({
     },
   },
   'strapi::session',
+  'global::media-origin',
   'strapi::favicon',
   'strapi::public',
 ];

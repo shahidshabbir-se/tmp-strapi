@@ -1,0 +1,1 @@
+import{a as u,bm as p,bn as b,r as d}from"./strapi-DMR9cpYc.js";const y=(r={},o)=>{const{locale:t}=u(),s=p(t,{sensitivity:"base"}),{data:e,error:a,isError:n,isLoading:c,refetch:m}=b(r,o);return{roles:d.useMemo(()=>[...e??[]].sort((i,l)=>s.compare(i.name,l.name)),[e,s]),error:a,isError:n,isLoading:c,refetch:m}};export{y as u};

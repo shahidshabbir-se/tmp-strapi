@@ -430,6 +430,52 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiAnnouncementAnnouncement
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'announcements';
+  info: {
+    description: 'A portal notice with an explicit Content audience. Drafts stay in Strapi until published.';
+    displayName: 'Announcement';
+    pluralName: 'announcements';
+    singularName: 'announcement';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    audience: Schema.Attribute.Component<'shared.content-audience', true> &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
+    body: Schema.Attribute.Blocks & Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::announcement.announcement'
+    > &
+      Schema.Attribute.Private;
+    preview: Schema.Attribute.Text &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 280;
+      }>;
+    publishedAt: Schema.Attribute.DateTime;
+    publishedOn: Schema.Attribute.Date & Schema.Attribute.Required;
+    slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
   collectionName: 'articles';
   info: {
@@ -605,6 +651,66 @@ export interface ApiCollaborativesPageCollaborativesPage
   };
 }
 
+export interface ApiCommitteeUpdateCommitteeUpdate
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'committee_updates';
+  info: {
+    description: 'A published update from one Committee, optionally about one of its Initiatives, with an explicit Content audience';
+    displayName: 'Committee update';
+    pluralName: 'committee-updates';
+    singularName: 'committee-update';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    audience: Schema.Attribute.Component<'shared.content-audience', true> &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
+    body: Schema.Attribute.Blocks & Schema.Attribute.Required;
+    committee: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::committee.committee'
+    > &
+      Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    initiative: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::initiative.initiative'
+    >;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::committee-update.committee-update'
+    > &
+      Schema.Attribute.Private;
+    meetings: Schema.Attribute.Relation<'manyToMany', 'api::meeting.meeting'>;
+    preview: Schema.Attribute.Text &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 280;
+      }>;
+    publishedAt: Schema.Attribute.DateTime;
+    publishedOn: Schema.Attribute.Date & Schema.Attribute.Required;
+    resources: Schema.Attribute.Relation<
+      'manyToMany',
+      'api::private-resource.private-resource'
+    >;
+    slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiCommitteeCommittee extends Struct.CollectionTypeSchema {
   collectionName: 'committees';
   info: {
@@ -723,6 +829,218 @@ export interface ApiContactSubmissionContactSubmission
   };
 }
 
+export interface ApiDiscussionReadStateDiscussionReadState
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'discussion_read_states';
+  info: {
+    description: 'The last time one member read one Discussion thread, for portal-only unread markers';
+    displayName: 'Discussion Read State';
+    pluralName: 'discussion-read-states';
+    singularName: 'discussion-read-state';
+  };
+  options: {
+    draftAndPublish: false;
+    timestamps: true;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    lastReadAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::discussion-read-state.discussion-read-state'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    thread: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::discussion-thread.discussion-thread'
+    >;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    user: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+  };
+}
+
+export interface ApiDiscussionReplyDiscussionReply
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'discussion_replies';
+  info: {
+    description: 'One chronological reply in a Discussion thread';
+    displayName: 'Discussion Reply';
+    pluralName: 'discussion-replies';
+    singularName: 'discussion-reply';
+  };
+  options: {
+    draftAndPublish: false;
+    timestamps: true;
+  };
+  attributes: {
+    attachmentData: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 699052;
+      }>;
+    attachmentName: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 110;
+      }>;
+    author: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    body: Schema.Attribute.Text & Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    hidden: Schema.Attribute.Boolean &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<false>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::discussion-reply.discussion-reply'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    thread: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::discussion-thread.discussion-thread'
+    >;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiDiscussionSpaceDiscussionSpace
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'discussion_spaces';
+  info: {
+    description: 'A member discussion area. A member sees and posts when they match any selected Membership category, are an explicitly selected account, or the space is open to all active members. With no criteria, only a Portal administrator can read the space for moderation.';
+    displayName: 'Discussion Space';
+    pluralName: 'discussion-spaces';
+    singularName: 'discussion-space';
+  };
+  options: {
+    draftAndPublish: true;
+    timestamps: true;
+  };
+  attributes: {
+    allActiveMembers: Schema.Attribute.Boolean &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<false>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 500;
+      }>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::discussion-space.discussion-space'
+    > &
+      Schema.Attribute.Private;
+    membershipCategories: Schema.Attribute.Component<
+      'membership.category',
+      true
+    >;
+    name: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 120;
+      }>;
+    publishedAt: Schema.Attribute.DateTime;
+    selectedAccounts: Schema.Attribute.Relation<
+      'manyToMany',
+      'plugin::users-permissions.user'
+    >;
+    slug: Schema.Attribute.UID<'name'> &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 120;
+      }>;
+    sortOrder: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<0>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiDiscussionThreadDiscussionThread
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'discussion_threads';
+  info: {
+    description: 'A member-started conversation in one published Discussion space';
+    displayName: 'Discussion Thread';
+    pluralName: 'discussion-threads';
+    singularName: 'discussion-thread';
+  };
+  options: {
+    draftAndPublish: false;
+    timestamps: true;
+  };
+  attributes: {
+    attachmentData: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 699052;
+      }>;
+    attachmentName: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 110;
+      }>;
+    author: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    body: Schema.Attribute.Text & Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    hidden: Schema.Attribute.Boolean &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<false>;
+    lastActivityAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    legacySpaceKey: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::discussion-thread.discussion-thread'
+    > &
+      Schema.Attribute.Private;
+    locked: Schema.Attribute.Boolean &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<false>;
+    publishedAt: Schema.Attribute.DateTime;
+    replies: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::discussion-reply.discussion-reply'
+    >;
+    space: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::discussion-space.discussion-space'
+    >;
+    title: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
   collectionName: 'globals';
   info: {
@@ -809,6 +1127,248 @@ export interface ApiHomePageHomePage extends Struct.SingleTypeSchema {
     publishedAt: Schema.Attribute.DateTime;
     SectionHeading: Schema.Attribute.String & Schema.Attribute.Required;
     Sections: Schema.Attribute.Component<'shared.section', true>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiInitiativeInitiative extends Struct.CollectionTypeSchema {
+  collectionName: 'initiatives';
+  info: {
+    description: 'An organized body of work with exactly one sponsoring Committee, a lead, a status, and an explicit Content audience';
+    displayName: 'Initiative';
+    pluralName: 'initiatives';
+    singularName: 'initiative';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    audience: Schema.Attribute.Component<'shared.content-audience', true> &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
+    committee: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::committee.committee'
+    > &
+      Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    lead: Schema.Attribute.String & Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::initiative.initiative'
+    > &
+      Schema.Attribute.Private;
+    meetings: Schema.Attribute.Relation<'manyToMany', 'api::meeting.meeting'>;
+    publishedAt: Schema.Attribute.DateTime;
+    purpose: Schema.Attribute.Text & Schema.Attribute.Required;
+    resources: Schema.Attribute.Relation<
+      'manyToMany',
+      'api::private-resource.private-resource'
+    >;
+    slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
+    status: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiMeetingAttendanceMeetingAttendance
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'meeting_attendances';
+  info: {
+    description: 'One explicit attendance record per member and meeting. Not recorded until a Meeting organizer marks Present or Absent.';
+    displayName: 'Meeting Attendance';
+    pluralName: 'meeting-attendances';
+    singularName: 'meeting-attendance';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    attendanceKey: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::meeting-attendance.meeting-attendance'
+    > &
+      Schema.Attribute.Private;
+    meeting: Schema.Attribute.Relation<'manyToOne', 'api::meeting.meeting'> &
+      Schema.Attribute.Required;
+    member: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    recordedAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    status: Schema.Attribute.Enumeration<['present', 'absent']> &
+      Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiMeetingReminderDeliveryMeetingReminderDelivery
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'meeting_reminder_deliveries';
+  info: {
+    description: 'One row per reminder email claim. A missing status is a legacy delivered row; sent rows are final, failed rows are retryable, and claimed/unknown rows require explicit operator reconciliation.';
+    displayName: 'Meeting reminder delivery';
+    pluralName: 'meeting-reminder-deliveries';
+    singularName: 'meeting-reminder-delivery';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: true;
+    };
+    'content-type-builder': {
+      visible: false;
+    };
+  };
+  attributes: {
+    attemptId: Schema.Attribute.String;
+    claimedAt: Schema.Attribute.DateTime;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    deliveryKey: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    failedAt: Schema.Attribute.DateTime;
+    failureKind: Schema.Attribute.Enumeration<['definitive', 'unknown']>;
+    kind: Schema.Attribute.Enumeration<['rsvp_nudge', 'meeting_reminder']> &
+      Schema.Attribute.Required;
+    lastError: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::meeting-reminder-delivery.meeting-reminder-delivery'
+    > &
+      Schema.Attribute.Private;
+    meetingDocumentId: Schema.Attribute.String & Schema.Attribute.Required;
+    memberId: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    recipient: Schema.Attribute.Email & Schema.Attribute.Required;
+    scheduledFor: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    sentAt: Schema.Attribute.DateTime;
+    status: Schema.Attribute.Enumeration<
+      ['claimed', 'sent', 'failed', 'unknown']
+    >;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiMeetingRsvpMeetingRsvp extends Struct.CollectionTypeSchema {
+  collectionName: 'meeting_rsvps';
+  info: {
+    description: 'One current RSVP per eligible member per meeting. Attendance is recorded separately.';
+    displayName: 'Meeting RSVP';
+    pluralName: 'meeting-rsvps';
+    singularName: 'meeting-rsvp';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::meeting-rsvp.meeting-rsvp'
+    > &
+      Schema.Attribute.Private;
+    meeting: Schema.Attribute.Relation<'manyToOne', 'api::meeting.meeting'> &
+      Schema.Attribute.Required;
+    member: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    respondedAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    response: Schema.Attribute.Enumeration<
+      ['going', 'tentative', 'not_going']
+    > &
+      Schema.Attribute.Required;
+    rsvpKey: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiMeetingMeeting extends Struct.CollectionTypeSchema {
+  collectionName: 'meetings';
+  info: {
+    description: 'A portal meeting or event with a Content audience and a designated Meeting organizer';
+    displayName: 'Meeting';
+    pluralName: 'meetings';
+    singularName: 'meeting';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    agenda: Schema.Attribute.Text;
+    audience: Schema.Attribute.Component<'shared.content-audience', true> &
+      Schema.Attribute.Required;
+    cancelledAt: Schema.Attribute.DateTime;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    joinUrl: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::meeting.meeting'
+    > &
+      Schema.Attribute.Private;
+    location: Schema.Attribute.String;
+    materials: Schema.Attribute.Relation<
+      'manyToMany',
+      'api::private-resource.private-resource'
+    >;
+    organizer: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    publishedAt: Schema.Attribute.DateTime;
+    rsvpDeadline: Schema.Attribute.DateTime;
+    rsvps: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::meeting-rsvp.meeting-rsvp'
+    >;
+    slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
+    startsAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    timeZone: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -937,6 +1497,8 @@ export interface ApiPrivateResourcePrivateResource
     > &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'member'>;
+    audience: Schema.Attribute.Component<'shared.content-audience', true> &
+      Schema.Attribute.Required;
     category: Schema.Attribute.Enumeration<
       [
         'Governance & Minutes',
@@ -1545,6 +2107,10 @@ export interface PluginUsersPermissionsUser
       'plugin::users-permissions.user'
     > &
       Schema.Attribute.Private;
+    membershipCategories: Schema.Attribute.Component<
+      'membership.category',
+      true
+    >;
     organization: Schema.Attribute.String;
     password: Schema.Attribute.Password &
       Schema.Attribute.Private &
@@ -1582,17 +2148,28 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::announcement.announcement': ApiAnnouncementAnnouncement;
       'api::article.article': ApiArticleArticle;
       'api::articles-page.articles-page': ApiArticlesPageArticlesPage;
       'api::author.author': ApiAuthorAuthor;
       'api::collaborative-interest-submission.collaborative-interest-submission': ApiCollaborativeInterestSubmissionCollaborativeInterestSubmission;
       'api::collaboratives-page.collaboratives-page': ApiCollaborativesPageCollaborativesPage;
+      'api::committee-update.committee-update': ApiCommitteeUpdateCommitteeUpdate;
       'api::committee.committee': ApiCommitteeCommittee;
       'api::contact-page.contact-page': ApiContactPageContactPage;
       'api::contact-submission.contact-submission': ApiContactSubmissionContactSubmission;
+      'api::discussion-read-state.discussion-read-state': ApiDiscussionReadStateDiscussionReadState;
+      'api::discussion-reply.discussion-reply': ApiDiscussionReplyDiscussionReply;
+      'api::discussion-space.discussion-space': ApiDiscussionSpaceDiscussionSpace;
+      'api::discussion-thread.discussion-thread': ApiDiscussionThreadDiscussionThread;
       'api::global.global': ApiGlobalGlobal;
       'api::governance-page.governance-page': ApiGovernancePageGovernancePage;
       'api::home-page.home-page': ApiHomePageHomePage;
+      'api::initiative.initiative': ApiInitiativeInitiative;
+      'api::meeting-attendance.meeting-attendance': ApiMeetingAttendanceMeetingAttendance;
+      'api::meeting-reminder-delivery.meeting-reminder-delivery': ApiMeetingReminderDeliveryMeetingReminderDelivery;
+      'api::meeting-rsvp.meeting-rsvp': ApiMeetingRsvpMeetingRsvp;
+      'api::meeting.meeting': ApiMeetingMeeting;
       'api::officer.officer': ApiOfficerOfficer;
       'api::our-work-page.our-work-page': ApiOurWorkPageOurWorkPage;
       'api::playlist.playlist': ApiPlaylistPlaylist;

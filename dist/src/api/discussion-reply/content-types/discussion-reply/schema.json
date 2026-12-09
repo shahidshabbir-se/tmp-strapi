@@ -1,0 +1,45 @@
+{
+    "kind": "collectionType",
+    "collectionName": "discussion_replies",
+    "info": {
+        "singularName": "discussion-reply",
+        "pluralName": "discussion-replies",
+        "displayName": "Discussion Reply",
+        "description": "One chronological reply in a Discussion thread"
+    },
+    "options": {
+        "draftAndPublish": false,
+        "timestamps": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "body": {
+            "type": "text",
+            "required": true
+        },
+        "thread": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::discussion-thread.discussion-thread",
+            "inversedBy": "replies"
+        },
+        "attachmentName": {
+            "type": "string",
+            "maxLength": 110
+        },
+        "attachmentData": {
+            "type": "text",
+            "maxLength": 699052
+        },
+        "author": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::users-permissions.user"
+        },
+        "hidden": {
+            "type": "boolean",
+            "default": false,
+            "required": true
+        }
+    }
+}

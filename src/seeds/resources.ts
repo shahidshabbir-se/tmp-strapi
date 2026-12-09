@@ -6,14 +6,43 @@ export type SeedResourceCategory =
 
 export type SeedResourceAccessLevel = 'public' | 'member' | 'board_only';
 
+/** One row of the repeatable `shared.content-audience` component. */
+export interface SeedContentAudience {
+  label: string;
+}
+
 export interface SeedResource {
   title: string;
   description: string;
   category: SeedResourceCategory;
   accessLevel: SeedResourceAccessLevel;
+  /**
+   * Content audience persisted on the record as `shared.content-audience`
+   * rows: Membership category labels plus the special `All members`
+   * (apps/web/lib/portal/content-audience.ts). Seeded fixtures represent the
+   * reviewed state; an unreviewed legacy board record has no audience at all
+   * and is deliberately unavailable.
+   */
+  audience: SeedContentAudience[];
   externalUrl: string;
   topicSlugs: string[];
 }
+
+/** Build the repeatable component rows the CMS persists. */
+function audience(...labels: string[]): SeedContentAudience[] {
+  return labels.map((label) => ({ label }));
+}
+
+const AUDIENCE_BY_ACCESS: Record<
+  SeedResourceAccessLevel,
+  SeedContentAudience[]
+> = {
+  public: audience('All members'),
+  member: audience('All members'),
+  // A board record is limited to the board that owns it. The other boards do
+  // not inherit it, and General Members never see it.
+  board_only: audience('Board of Trustees'),
+};
 
 const EXTERNAL_URL: Record<SeedResourceCategory, string> = {
   'Governance & Minutes':
@@ -267,6 +296,7 @@ export const sampleResources: SeedResource[] = RESOURCE_ROWS.map(
     description,
     category,
     accessLevel,
+    audience: AUDIENCE_BY_ACCESS[accessLevel],
     topicSlugs,
     externalUrl: EXTERNAL_URL[category],
   }),

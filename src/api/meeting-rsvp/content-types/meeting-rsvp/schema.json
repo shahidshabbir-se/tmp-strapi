@@ -1,0 +1,43 @@
+{
+  "kind": "collectionType",
+  "collectionName": "meeting_rsvps",
+  "info": {
+    "singularName": "meeting-rsvp",
+    "pluralName": "meeting-rsvps",
+    "displayName": "Meeting RSVP",
+    "description": "One current RSVP per eligible member per meeting. Attendance is recorded separately."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "rsvpKey": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "meeting": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::meeting.meeting",
+      "inversedBy": "rsvps",
+      "required": true
+    },
+    "member": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user",
+      "required": true
+    },
+    "response": {
+      "type": "enumeration",
+      "enum": ["going", "tentative", "not_going"],
+      "required": true
+    },
+    "respondedAt": {
+      "type": "datetime",
+      "required": true
+    }
+  }
+}

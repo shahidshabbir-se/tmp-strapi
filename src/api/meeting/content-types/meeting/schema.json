@@ -1,0 +1,70 @@
+{
+  "kind": "collectionType",
+  "collectionName": "meetings",
+  "info": {
+    "singularName": "meeting",
+    "pluralName": "meetings",
+    "displayName": "Meeting",
+    "description": "A portal meeting or event with a Content audience and a designated Meeting organizer"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "title",
+      "required": true
+    },
+    "audience": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.content-audience",
+      "required": true
+    },
+    "organizer": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "startsAt": {
+      "type": "datetime",
+      "required": true
+    },
+    "timeZone": {
+      "type": "string",
+      "required": true
+    },
+    "rsvpDeadline": {
+      "type": "datetime"
+    },
+    "cancelledAt": {
+      "type": "datetime"
+    },
+    "location": {
+      "type": "string"
+    },
+    "joinUrl": {
+      "type": "string"
+    },
+    "agenda": {
+      "type": "text"
+    },
+    "materials": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::private-resource.private-resource"
+    },
+    "rsvps": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::meeting-rsvp.meeting-rsvp",
+      "mappedBy": "meeting"
+    }
+  }
+}
